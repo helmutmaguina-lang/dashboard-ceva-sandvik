@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro Operacional Diario - CEVA / SANDVIK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --ceva-navy: #041633;
+      --ceva-red: #e10600;
+    }
+    body {
+      background-color: #f3f4f6;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .ceva-header {
+      background-color: var(--ceva-navy);
+      border-bottom: 6px solid var(--ceva-red);
+    }
+    .form-input {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background-color: #ffffff;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: #041633;
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- CABECERA CORPORATIVA -->
+  <header class="ceva-header text-white px-5 py-3 shadow-md">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="select-none flex flex-col justify-center">
+          <div class="text-3xl font-black tracking-tighter italic leading-none">
+            ce<span class="text-[#e10600]">v</span>a
+          </div>
+          <div class="text-[10px] tracking-[0.26em] text-slate-300 font-bold mt-0.5 leading-none">LOGISTICS</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center justify-center text-center">
+        <h1 class="text-lg md:text-2xl font-extrabold tracking-wide uppercase leading-tight">REGISTRO OPERACIONAL DIARIO</h1>
+        <div class="text-sm md:text-base font-extrabold text-black bg-white/95 px-8 py-0.5 rounded-sm mt-1 tracking-widest leading-tight">
+          SANDVIK
+        </div>
+      </div>
+
+      <a href="index.html" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded border border-white/30 font-bold transition">
+        ← Volver al Dashboard
+      </a>
+    </div>
+  </header>
+
+  <!-- FORMULARIO PRINCIPAL -->
+  <main class="max-w-5xl w-full mx-auto p-4 md:p-6 flex-1">
+    <form id="formOperacional" onsubmit="enviarFormulario(event)" class="bg-white border-2 border-[#041633] rounded-md shadow-lg p-5 space-y-5 text-xs">
+
+      <!-- Selección de Fecha y Carga Automática -->
+      <div class="bg-slate-100 p-3.5 rounded border border-slate-300 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="font-extrabold text-[#041633] text-sm">📅 FECHA DEL REGISTRO:</label>
+          <input id="f-fecha" type="date" required onchange="cargarDatosFechaSeleccionada()" class="border-2 border-[#041633] rounded px-3 py-1.5 font-bold text-sm bg-white">
+          <button type="button" onclick="cargarDatosFechaSeleccionada()" class="bg-[#041633] hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded text-xs transition">
+            🔍 Cargar datos de esta fecha
+          </button>
+        </div>
+        <span id="badgeModoEdicion" class="text-xs font-bold text-slate-600">
+          Si la fecha ya tiene datos, se actualizarán sin duplicar filas.
+        </span>
+      </div>
+
+      <!-- Bloque 1: Operación Diaria -->
+      <div class="border border-slate-300 rounded overflow-hidden">
+        <div class="bg-[#041633] text-white font-bold px-3 py-1.5 uppercase tracking-wide">1. Operación Diaria (Líneas / Bultos)</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4">
+          <div>
+            <label class="block font-bold mb-1">Inbound (Líneas ingresadas)</label>
+            <input id="f-inbound" type="number" min="0" placeholder="Ej: 230" class="form-input">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Outbound (Líneas confirmadas)</label>
+            <input id="f-outbound" type="number" min="0" placeholder="Ej: 215" class="form-input">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Despacho (Bultos despachados)</label>
+            <input id="f-despacho" type="number" min="0" placeholder="Ej: 60" class="form-input">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 2: KPIs Inbound y Outbound -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- KPI IN -->
+        <div class="border border-slate-300 rounded overflow-hidden">
+          <div class="bg-[#041633] text-white font-bold px-3 py-1.5 uppercase tracking-wide">2. KPI Inbound (SLA)</div>
+          <div class="p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">Gross - Total Líneas</label>
+                <input id="f-kpi-in-g-lin" type="number" min="0" placeholder="Ej: 230" class="form-input">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">Gross - On Time</label>
+                <input id="f-kpi-in-g-on" type="number" min="0" placeholder="Ej: 215" class="form-input">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">Net - Total Líneas</label>
+                <input id="f-kpi-in-n-lin" type="number" min="0" placeholder="Ej: 230" class="form-input">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">Net - On Time</label>
+                <input id="f-kpi-in-n-on" type="number" min="0" placeholder="Ej: 228" class="form-input">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI OUT -->
+        <div class="border border-slate-300 rounded overflow-hidden">
+          <div class="bg-[#041633] text-white font-bold px-3 py-1.5 uppercase tracking-wide">3. KPI Outbound (SLA)</div>
+          <div class="p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">Gross - Total Líneas</label>
+                <input id="f-kpi-out-g-lin" type="number" min="0" placeholder="Ej: 215" class="form-input">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">Gross - On Time</label>
+                <input id="f-kpi-out-g-on" type="number" min="0" placeholder="Ej: 200" class="form-input">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">Net - Total Líneas</label>
+                <input id="f-kpi-out-n-lin" type="number" min="0" placeholder="Ej: 215" class="form-input">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">Net - On Time</label>
+                <input id="f-kpi-out-n-on" type="number" min="0" placeholder="Ej: 213" class="form-input">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 3: QHSE y Backlog -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- QHSE & Ausentismos -->
+        <div class="border border-slate-300 rounded overflow-hidden">
+          <div class="bg-[#041633] text-white font-bold px-3 py-1.5 uppercase tracking-wide">4. Ausentismos y QHSE</div>
+          <div class="grid grid-cols-2 gap-3 p-4">
+            <div>
+              <label class="block font-bold mb-1">Aus. Justificado</label>
+              <input id="f-aus-just" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Aus. Injustificado</label>
+              <input id="f-aus-injust" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Tardanzas</label>
+              <input id="f-aus-tard" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Vacaciones</label>
+              <input id="f-aus-vac" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Incidentes</label>
+              <input id="f-qhse-inc" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Near Miss</label>
+              <input id="f-qhse-nm" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+            <div class="col-span-2">
+              <label class="block font-bold mb-1">Accidentes</label>
+              <input id="f-qhse-acc" type="number" min="0" placeholder="0" class="form-input">
+            </div>
+          </div>
+        </div>
+
+        <!-- Backlog Operacional -->
+        <div class="border border-slate-300 rounded overflow-hidden">
+          <div class="bg-[#041633] text-white font-bold px-3 py-1.5 uppercase tracking-wide">5. Backlog Operacional</div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block font-bold mb-1">🛒 Inbound (líneas por contar)</label>
+              <input id="f-bk-in" type="number" min="0" placeholder="Ej: 45" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">📝 Outbound Picking</label>
+              <input id="f-bk-out" type="number" min="0" placeholder="Ej: 120" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">💻 Pendiente por cargar (bultos)</label>
+              <input id="f-bk-carga" type="number" min="0" placeholder="Ej: 18" class="form-input">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">📥 Pendiente por almacenar</label>
+              <input id="f-bk-alm" type="number" min="0" placeholder="Ej: 30" class="form-input">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200">
+        <span id="msgEstadoForm" class="mr-auto font-bold text-sm"></span>
+        <button type="button" onclick="window.close()" class="px-4 py-2 rounded border border-slate-400 font-bold hover:bg-slate-100">
+          Cerrar Pestaña
+        </button>
+        <button id="btnGuardarForm" type="submit" class="px-6 py-2.5 rounded bg-[#041633] hover:bg-slate-800 text-white font-bold shadow text-sm">
+          💾 Guardar / Actualizar en Sheets
+        </button>
+      </div>
+
+    </form>
+  </main>
+
+  <script>
+    window.onload = function() {
+      const hoy = new Date();
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoy.getDate()).padStart(2, '0');
+      document.getElementById('f-fecha').value = `${yyyy}-${mm}-${dd}`;
+      cargarDatosFechaSeleccionada();
+    };
+
+    function formatearFechaInput() {
+      const rawDate = document.getElementById('f-fecha').value;
+      if (!rawDate) return '';
+      const [y, m, d] = rawDate.split('-');
+      return `${parseInt(d, 10)}/${parseInt(m, 10)}/${y}`;
+    }
+
+    async function cargarDatosFechaSeleccionada() {
+      const fechaFormateada = formatearFechaInput();
+      if (!fechaFormateada) return;
+
+      const badge = document.getElementById('badgeModoEdicion');
+      badge.className = 'text-xs font-bold text-slate-600';
+      badge.innerText = 'Consultando registros existentes...';
+
+      try {
+        const resp = await fetch(`${API_URL}?action=registro&fecha=${encodeURIComponent(fechaFormateada)}`);
+        const res = await resp.json();
+        const d = res.datos;
+
+        document.getElementById('f-inbound').value = d.inbound;
+        document.getElementById('f-outbound').value = d.outbound;
+        document.getElementById('f-despacho').value = d.despacho;
+        document.getElementById('f-kpi-in-g-lin').value = d.kpiInGrossLineas;
+        document.getElementById('f-kpi-in-g-on').value = d.kpiInGrossOntime;
+        document.getElementById('f-kpi-in-n-lin').value = d.kpiInNetLineas;
+        document.getElementById('f-kpi-in-n-on').value = d.kpiInNetOntime;
+        document.getElementById('f-kpi-out-g-lin').value = d.kpiOutGrossLineas;
+        document.getElementById('f-kpi-out-g-on').value = d.kpiOutGrossOntime;
+        document.getElementById('f-kpi-out-n-lin').value = d.kpiOutNetLineas;
+        document.getElementById('f-kpi-out-n-on').value = d.kpiOutNetOntime;
+        document.getElementById('f-aus-just').value = d.ausJust;
+        document.getElementById('f-aus-injust').value = d.ausInjust;
+        document.getElementById('f-aus-tard').value = d.ausTard;
+        document.getElementById('f-aus-vac').value = d.ausVac;
+        document.getElementById('f-qhse-inc').value = d.qhseInc;
+        document.getElementById('f-qhse-nm').value = d.qhseNm;
+        document.getElementById('f-qhse-acc').value = d.qhseAcc;
+        document.getElementById('f-bk-in').value = d.bkIn;
+        document.getElementById('f-bk-out').value = d.bkOut;
+        document.getElementById('f-bk-carga').value = d.bkCarga;
+        document.getElementById('f-bk-alm').value = d.bkAlm;
+
+        if (res.existe) {
+          badge.className = 'text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-1 rounded border border-amber-300';
+          badge.innerText = `✏️ Modo edición (${fechaFormateada}): corrige el dato y guarda para sobrescribir.`;
+        } else {
+          badge.className = 'text-xs font-bold text-emerald-700';
+          badge.innerText = `🆕 Fecha nueva (${fechaFormateada}): se creará un nuevo registro.`;
+        }
+      } catch (err) {
+        badge.innerText = 'Listo para registrar.';
+      }
+    }
+
+    async function enviarFormulario(e) {
+      e.preventDefault();
+      const fechaFormateada = formatearFechaInput();
+      if (!fechaFormateada) return;
+
+      const payload = {
+        fecha: fechaFormateada,
+        inbound: document.getElementById('f-inbound').value,
+        outbound: document.getElementById('f-outbound').value,
+        despacho: document.getElementById('f-despacho').value,
+        kpiInGrossLineas: document.getElementById('f-kpi-in-g-lin').value,
+        kpiInGrossOntime: document.getElementById('f-kpi-in-g-on').value,
+        kpiInNetLineas: document.getElementById('f-kpi-in-n-lin').value,
+        kpiInNetOntime: document.getElementById('f-kpi-in-n-on').value,
+        kpiOutGrossLineas: document.getElementById('f-kpi-out-g-lin').value,
+        kpiOutGrossOntime: document.getElementById('f-kpi-out-g-on').value,
+        kpiOutNetLineas: document.getElementById('f-kpi-out-n-lin').value,
+        kpiOutNetOntime: document.getElementById('f-kpi-out-n-on').value,
+        ausJust: document.getElementById('f-aus-just').value,
+        ausInjust: document.getElementById('f-aus-injust').value,
+        ausTard: document.getElementById('f-aus-tard').value,
+        ausVac: document.getElementById('f-aus-vac').value,
+        qhseInc: document.getElementById('f-qhse-inc').value,
+        qhseNm: document.getElementById('f-qhse-nm').value,
+        qhseAcc: document.getElementById('f-qhse-acc').value,
+        bkIn: document.getElementById('f-bk-in').value,
+        bkOut: document.getElementById('f-bk-out').value,
+        bkCarga: document.getElementById('f-bk-carga').value,
+        bkAlm: document.getElementById('f-bk-alm').value
+      };
+
+      const btn = document.getElementById('btnGuardarForm');
+      const msg = document.getElementById('msgEstadoForm');
+      btn.disabled = true;
+      btn.innerText = 'Guardando...';
+      msg.className = 'mr-auto font-bold text-slate-600 text-sm';
+      msg.innerText = 'Actualizando datos en Google Sheets...';
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const res = await resp.json();
+        if (!res.ok) throw new Error(res.error || 'Error desconocido al guardar.');
+
+        msg.className = 'mr-auto font-bold text-emerald-700 text-sm';
+        msg.innerText = `✅ Registro del ${res.fecha} guardado/actualizado sin duplicados.`;
+        cargarDatosFechaSeleccionada();
+      } catch (err) {
+        msg.className = 'mr-auto font-bold text-red-600 text-sm';
+        msg.innerText = '❌ Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '💾 Guardar / Actualizar en Sheets';
+      }
+    }
+  </script>
+</body>
+</html>

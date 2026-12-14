@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Operacional Diario - CEVA / SANDVIK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --ceva-navy: #041633;
+      --ceva-red: #e10600;
+    }
+    body {
+      background-color: #f3f4f6;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .ceva-header {
+      background-color: var(--ceva-navy);
+      border-bottom: 6px solid var(--ceva-red);
+    }
+    .panel-box {
+      background: #ffffff;
+      border: 1.5px solid #334155;
+    }
+    .panel-title {
+      background-color: var(--ceva-navy);
+      color: #ffffff;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+    }
+    .target-label {
+      background-color: var(--ceva-navy);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+    .target-input {
+      border: 1.5px solid #1e293b;
+      font-weight: 800;
+      font-size: 0.85rem;
+      width: 68px;
+      text-align: center;
+      padding: 2px 4px;
+      line-height: 1.1;
+    }
+  </style>
+</head>
+<body class="text-slate-900">
+
+  <div class="bg-[#f3f4f6] pb-4">
+
+    <!-- CABECERA CORPORATIVA -->
+    <header class="ceva-header text-white px-5 py-3 shadow-md">
+      <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-4">
+        
+        <div class="flex items-center gap-3">
+          <div class="select-none flex flex-col justify-center">
+            <div class="text-3xl font-black tracking-tighter italic leading-none">
+              ce<span class="text-[#e10600]">v</span>a
+            </div>
+            <div class="text-[10px] tracking-[0.26em] text-slate-300 font-bold mt-0.5 leading-none">LOGISTICS</div>
+          </div>
+          <div class="flex items-center gap-1.5 ml-3">
+            <button id="btnActualizar" onclick="cargarDatos()" title="Actualizar desde Google Sheets" class="text-xs bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded border border-white/20 transition font-semibold">
+              ↻ Actualizar
+            </button>
+            <a href="registro.html" target="_blank" rel="noopener noreferrer" class="text-xs bg-[#e10600] hover:bg-red-700 text-white px-3 py-1.5 rounded font-bold shadow transition inline-flex items-center gap-1">
+              📝 Registrar Datos
+            </a>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-center text-center">
+          <h1 class="text-xl md:text-2xl font-extrabold tracking-wide uppercase leading-tight">DASHBOARD OPERACIONAL DIARIO</h1>
+          <div id="badgeSandvik" class="text-base md:text-lg font-extrabold text-black bg-white/95 px-8 py-0.5 rounded-sm mt-1 tracking-widest leading-tight">
+            SANDVIK
+          </div>
+        </div>
+
+        <!-- Buscador híbrido de FECHA -->
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-bold flex items-center gap-1">📅 FECHA:</span>
+          <div class="flex items-center">
+            <input id="filtroFecha" list="listaFechas" placeholder="dd/mm/aaaa" oninput="renderDashboard()" onchange="renderDashboard()" class="bg-[#041633] text-white font-bold border border-white px-2.5 py-1 w-36 text-center focus:outline-none focus:ring-1 focus:ring-white placeholder:text-slate-400">
+            <datalist id="listaFechas"></datalist>
+            <button onclick="verTodasFechas()" title="Ver acumulado de todas las fechas" class="ml-1 bg-white/15 hover:bg-white/25 text-white font-bold px-2 py-1 border border-white/40 transition">
+              TODAS
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-[1400px] mx-auto p-4 space-y-4">
+
+      <!-- FILA 1: 5 TARJETAS SUPERIORES -->
+      <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+
+        <!-- 1. INBOUND -->
+        <div class="panel-box p-3 flex flex-col justify-between">
+          <div class="w-4/5 mx-auto panel-title text-xs py-1.5 mb-2">INBOUND</div>
+          <div class="flex items-center justify-around gap-3 my-auto py-1">
+            <svg class="kpi-svg w-14 h-14 text-black shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3L2 8v13h3v-9h14v9h3V8L12 3zm-2 11H7v3h3v-3zm5 0h-3v3h3v-3zm-5 4H7v3h3v-3zm5 0h-3v3h3v-3z"/>
+            </svg>
+            <div class="text-center">
+              <div id="val-inbound" class="kpi-big-num text-3xl font-extrabold leading-none">0</div>
+              <div class="kpi-sub-lbl text-[11px] font-extrabold uppercase tracking-tight mt-1">LÍNEAS INGRESADAS</div>
+              <div class="flex items-center justify-center gap-2 mt-2.5">
+                <span class="target-label">TARGET</span>
+                <input id="target-inbound" type="number" value="300" onchange="renderDashboard()" class="target-input">
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 mt-2 px-1">
+            <div class="flex-1 bg-slate-200 h-6 relative overflow-hidden">
+              <div id="bar-inbound" class="h-full transition-all duration-300" style="width: 0%"></div>
+              <span id="pct-inbound" class="pct-overlay absolute inset-0 flex items-center justify-center text-xs font-extrabold text-slate-900 leading-none">0.00%</span>
+            </div>
+            <span id="icon-inbound" class="w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold shrink-0 leading-none"></span>
+          </div>
+        </div>
+
+        <!-- 2. OUTBOUND -->
+        <div class="panel-box p-3 flex flex-col justify-between">
+          <div class="w-4/5 mx-auto panel-title text-xs py-1.5 mb-2">OUTBOUND</div>
+          <div class="flex items-center justify-around gap-3 my-auto py-1">
+            <svg class="kpi-svg w-14 h-14 text-black shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L4 6.5v11L12 22l8-4.5v-11L12 2zm0 2.3l5.5 3.1L12 10.5 6.5 7.4 12 4.3zM6 9.2l5 2.8v6.7l-5-2.8V9.2zm12 6.7l-5 2.8V12l5-2.8v6.7z"/>
+            </svg>
+            <div class="text-center">
+              <div id="val-outbound" class="kpi-big-num text-3xl font-extrabold leading-none">0</div>
+              <div class="kpi-sub-lbl text-[11px] font-extrabold uppercase tracking-tight mt-1">LÍNEAS CONFIRMADAS</div>
+              <div class="flex items-center justify-center gap-2 mt-2.5">
+                <span class="target-label">TARGET</span>
+                <input id="target-outbound" type="number" value="300" onchange="renderDashboard()" class="target-input">
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 mt-2 px-1">
+            <div class="flex-1 bg-slate-200 h-6 relative overflow-hidden">
+              <div id="bar-outbound" class="h-full transition-all duration-300" style="width: 0%"></div>
+              <span id="pct-outbound" class="pct-overlay absolute inset-0 flex items-center justify-center text-xs font-extrabold text-slate-900 leading-none">0.00%</span>
+            </div>
+            <span id="icon-outbound" class="w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold shrink-0 leading-none"></span>
+          </div>
+        </div>
+
+        <!-- 3. DESPACHO -->
+        <div class="panel-box p-3 flex flex-col justify-between">
+          <div class="w-4/5 mx-auto panel-title text-xs py-1.5 mb-2">DESPACHO</div>
+          <div class="flex items-center justify-around gap-3 my-auto py-1">
+            <svg class="kpi-svg w-14 h-14 text-black shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+            </svg>
+            <div class="text-center">
+              <div id="val-despacho" class="kpi-big-num text-3xl font-extrabold leading-none">0</div>
+              <div class="kpi-sub-lbl text-[11px] font-extrabold uppercase tracking-tight mt-1">BULTOS DESPACHADOS</div>
+              <div class="flex items-center justify-center gap-2 mt-2.5">
+                <span class="target-label">TARGET</span>
+                <input id="target-despacho" type="number" value="90" onchange="renderDashboard()" class="target-input">
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 mt-2 px-1">
+            <div class="flex-1 bg-slate-200 h-6 relative overflow-hidden">
+              <div id="bar-despacho" class="h-full transition-all duration-300" style="width: 0%"></div>
+              <span id="pct-despacho" class="pct-overlay absolute inset-0 flex items-center justify-center text-xs font-extrabold text-slate-900 leading-none">0.00%</span>
+            </div>
+            <span id="icon-despacho" class="w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold shrink-0 leading-none"></span>
+          </div>
+        </div>
+
+        <!-- 4. AUSENTISMOS -->
+        <div class="panel-box p-3 flex flex-col justify-between">
+          <div class="w-4/5 mx-auto panel-title text-xs py-1.5 mb-2">AUSENTISMOS</div>
+          <div class="flex items-center justify-between gap-3 px-2 my-auto">
+            <svg class="kpi-svg w-14 h-14 text-black shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>
+            </svg>
+            <div class="aus-list flex-1 text-xs font-bold space-y-2">
+              <div class="flex items-center justify-between">
+                <span>JUSTIFICADO</span>
+                <div class="flex items-center gap-2"><span id="aus-just" class="font-extrabold">0</span><span id="ico-aus-just"></span></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span>INJUSTIFICADO</span>
+                <div class="flex items-center gap-2"><span id="aus-injust" class="font-extrabold">0</span><span id="ico-aus-injust"></span></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span>TARDANZAS</span>
+                <div class="flex items-center gap-2"><span id="aus-tard" class="font-extrabold">0</span><span id="ico-aus-tard"></span></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span>VACACIONES</span>
+                <div class="flex items-center gap-2"><span id="aus-vac" class="font-extrabold">0</span><span id="ico-aus-vac"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. EVOLUTIVO MENSUAL -->
+        <div class="bg-[#041633] text-white border-2 border-[#041633] flex flex-col justify-between">
+          <div class="border-b-2 border-white py-2 text-center text-xs font-extrabold tracking-wider uppercase">
+            EVOLUTIVO MENSUAL
+          </div>
+          <div class="mes-list p-5 flex-1 flex flex-col justify-center space-y-4 text-base font-bold">
+            <div class="flex justify-between items-center">
+              <span>Inbound:</span>
+              <span id="mes-inbound" class="text-lg font-extrabold">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span>Outbound:</span>
+              <span id="mes-outbound" class="text-lg font-extrabold">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span>Despacho:</span>
+              <span id="mes-despacho" class="text-lg font-extrabold">0</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- FILA 2: KPI INBOUND, KPI OUTBOUND Y RESUMEN DESPACHO -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+
+        <!-- KPI INBOUND -->
+        <div class="panel-box flex flex-col">
+          <div class="panel-title text-xs py-1.5">INBOUND</div>
+          <div class="grid grid-cols-2 gap-2 p-3 items-center flex-1">
+            <div class="text-center">
+              <p class="text-xs font-extrabold mb-1">KPI GROSS</p>
+              <div class="relative h-32 flex items-center justify-center">
+                <canvas id="gaugeInGross"></canvas>
+              </div>
+              <div class="text-[11px] font-extrabold mt-1">
+                <span class="text-emerald-700">ON TIME: <span id="lbl-in-gross-on">0%</span></span> |
+                <span class="text-orange-600">OUT: <span id="lbl-in-gross-out">0%</span></span>
+              </div>
+            </div>
+            <div class="text-center">
+              <p class="text-xs font-extrabold mb-1">KPI NET</p>
+              <div class="relative h-32 flex items-center justify-center">
+                <canvas id="gaugeInNet"></canvas>
+              </div>
+              <div class="text-[11px] font-extrabold mt-1">
+                <span class="text-emerald-700">ON TIME: <span id="lbl-in-net-on">0%</span></span> |
+                <span class="text-orange-600">OUT: <span id="lbl-in-net-out">0%</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI OUTBOUND -->
+        <div class="panel-box flex flex-col">
+          <div class="panel-title text-xs py-1.5">OUTBOUND</div>
+          <div class="grid grid-cols-2 gap-2 p-3 items-center flex-1">
+            <div class="text-center">
+              <p class="text-xs font-extrabold mb-1">KPI GROSS</p>
+              <div class="relative h-32 flex items-center justify-center">
+                <canvas id="gaugeOutGross"></canvas>
+              </div>
+              <div class="text-[11px] font-extrabold mt-1">
+                <span class="text-emerald-700">ON TIME: <span id="lbl-out-gross-on">0%</span></span> |
+                <span class="text-orange-600">OUT: <span id="lbl-out-gross-out">0%</span></span>
+              </div>
+            </div>
+            <div class="text-center">
+              <p class="text-xs font-extrabold mb-1">KPI NET</p>
+              <div class="relative h-32 flex items-center justify-center">
+                <canvas id="gaugeOutNet"></canvas>
+              </div>
+              <div class="text-[11px] font-extrabold mt-1">
+                <span class="text-emerald-700">ON TIME: <span id="lbl-out-net-on">0%</span></span> |
+                <span class="text-orange-600">OUT: <span id="lbl-out-net-out">0%</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DESPACHO DETALLE -->
+        <div class="panel-box flex flex-col">
+          <div class="panel-title text-xs py-1.5">DESPACHO</div>
+          <div class="detail-list p-4 flex-1 flex flex-col justify-around space-y-2 text-xs font-bold">
+            <div class="flex items-center justify-between px-4">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">📦</span>
+                <span>Bultos despachados (día)</span>
+              </div>
+              <span id="det-bultos-dia" class="text-sm font-extrabold">0</span>
+            </div>
+            <div class="flex items-center justify-between px-4">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">📋</span>
+                <span>Registros de despacho (día)</span>
+              </div>
+              <span id="det-reg-despacho" class="text-sm font-extrabold">0</span>
+            </div>
+            <div class="flex items-center justify-between px-4">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">📊</span>
+                <span>Promedio bultos / despacho</span>
+              </div>
+              <span id="det-prom-bultos" class="text-sm font-extrabold">0</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- FILA 3: BACKLOG OPERACIONAL, QHSE RESUMEN DEL DÍA, EVOLUTIVO SEMANAL -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+
+        <!-- BACKLOG OPERACIONAL -->
+        <div class="panel-box flex flex-col">
+          <div class="panel-title text-xs py-1.5">BACKLOG OPERACIONAL (TOTAL LÍNEAS / BULTOS)</div>
+          <div class="bk-list p-3.5 flex-1 flex flex-col justify-around space-y-2.5 text-xs font-bold">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-56 shrink-0 leading-tight">🛒 Inbound (líneas por contar)</span>
+              <div class="flex-1 bg-slate-100 h-5 relative flex items-center rounded-sm overflow-hidden">
+                <div id="bk-bar-in" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+                <span id="bk-val-in" class="ml-2 font-extrabold text-slate-900">0</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-56 shrink-0 leading-tight">📝 Outbound Picking</span>
+              <div class="flex-1 bg-slate-100 h-5 relative flex items-center rounded-sm overflow-hidden">
+                <div id="bk-bar-out" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                <span id="bk-val-out" class="ml-2 font-extrabold text-slate-900">0</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-56 shrink-0 leading-tight">💻 Pendiente por cargar (bultos)</span>
+              <div class="flex-1 bg-slate-100 h-5 relative flex items-center rounded-sm overflow-hidden">
+                <div id="bk-bar-carga" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                <span id="bk-val-carga" class="ml-2 font-extrabold text-slate-900">0</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-56 shrink-0 leading-tight">📥 Pendiente por almacenar</span>
+              <div class="flex-1 bg-slate-100 h-5 relative flex items-center rounded-sm overflow-hidden">
+                <div id="bk-bar-alm" class="bg-purple-600 h-full transition-all duration-300" style="width: 0%"></div>
+                <span id="bk-val-alm" class="ml-2 font-extrabold text-slate-900">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QHSE - RESUMEN DEL DÍA -->
+        <div class="panel-box flex flex-col">
+          <div class="panel-title text-xs py-1.5">QHSE - RESUMEN DEL DÍA</div>
+          <div class="detail-list p-4 flex-1 flex flex-col justify-around space-y-2 text-xs font-bold">
+            <div class="flex items-center justify-between px-6">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl text-amber-500">⚠️</span>
+                <span>Incidentes</span>
+              </div>
+              <span id="qhse-inc" class="text-sm font-extrabold">0</span>
+            </div>
+            <div class="flex items-center justify-between px-6">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl text-orange-400">🛡️</span>
+                <span>Near Miss</span>
+              </div>
+              <span id="qhse-nm" class="text-sm font-extrabold">0</span>
+            </div>
+            <div class="flex items-center justify-between px-6">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl text-red-600">🚨</span>
+                <span>Accidentes</span>
+              </div>
+              <span id="qhse-acc" class="text-sm font-extrabold">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- EVOLUTIVO SEMANAL (ÚLTIMOS 7 DÍAS) -->
+        <div class="panel-box flex flex-col">
+          <div class="panel-title text-xs py-1.5">EVOLUTIVO SEMANAL (7 DÍAS) - LÍNEAS PROCESADAS</div>
+          <div id="wrapChartEvolutivo" class="p-3 flex-1 flex items-center justify-center relative min-h-[160px]">
+            <canvas id="chartEvolutivo"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    let db = null;
+    let charts = {};
+
+    window.onload = cargarDatos;
+
+    async function cargarDatos() {
+      const btn = document.getElementById('btnActualizar');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = '↻ Cargando...';
+      }
+      try {
+        const res = await fetch(`${API_URL}?action=dashboard`);
+        db = await res.json();
+        poblarFechas();
+        renderDashboard();
+      } catch (err) {
+        console.error('Error cargando datos:', err);
+        alert('No se pudieron cargar los datos desde Google Sheets.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = '↻ Actualizar';
+        }
+      }
+    }
+
+    function normalizarFechaStr(str) {
+      if (!str) return '';
+      const clean = String(str).trim().toUpperCase();
+      if (clean === 'TODAS') return 'TODAS';
+      const p = clean.split('/');
+      if (p.length === 3) {
+        const d = parseInt(p[0], 10);
+        const m = parseInt(p[1], 10);
+        const y = p[2].length === 2 ? '20' + p[2] : p[2];
+        if (!isNaN(d) && !isNaN(m)) return `${d}/${m}/${y}`;
+      }
+      return clean;
+    }
+
+    function poblarFechas() {
+      const setFechas = new Set();
+      db.inbound.forEach(r => r.fecha && setFechas.add(r.fecha));
+      db.outbound.forEach(r => r.fecha && setFechas.add(r.fecha));
+      db.despacho.forEach(r => r.fecha && setFechas.add(r.fecha));
+      db.qhse.forEach(r => r.fecha && setFechas.add(r.fecha));
+      (db.backlog || []).forEach(r => r.fecha && setFechas.add(r.fecha));
+
+      const lista = Array.from(setFechas).sort((a, b) => parseFecha(b) - parseFecha(a));
+      const datalist = document.getElementById('listaFechas');
+      const input = document.getElementById('filtroFecha');
+      const prev = input.value.trim();
+
+      datalist.innerHTML = '<option value="TODAS"></option>';
+      lista.forEach(f => {
+        datalist.innerHTML += `<option value="${f}"></option>`;
+      });
+
+      if (!prev && lista.length > 0) {
+        input.value = lista[0];
+      }
+    }
+
+    function verTodasFechas() {
+      document.getElementById('filtroFecha').value = 'TODAS';
+      renderDashboard();
+    }
+
+    function parseFecha(str) {
+      if (!str) return 0;
+      const p = str.split('/');
+      if (p.length === 3) return new Date(p[2], p[1] - 1, p[0]).getTime();
+      return new Date(str).getTime() || 0;
+    }
+
+    function obtenerMesAnio(str) {
+      if (!str) return '';
+      const p = str.split('/');
+      if (p.length === 3) return `${parseInt(p[1], 10)}/${p[2]}`;
+      return '';
+    }
+
+    function filtrar(rows) {
+      const rawInput = document.getElementById('filtroFecha').value;
+      const fNorm = normalizarFechaStr(rawInput);
+      if (!fNorm || fNorm === 'TODAS') return rows;
+      return rows.filter(r => normalizarFechaStr(r.fecha) === fNorm);
+    }
+
+    function renderDashboard() {
+      if (!db) return;
+
+      const rawInput = document.getElementById('filtroFecha').value;
+      const fNorm = normalizarFechaStr(rawInput);
+
+      const inDia = filtrar(db.inbound);
+      const outDia = filtrar(db.outbound);
+      const despDia = filtrar(db.despacho);
+      const qhseDia = filtrar(db.qhse);
+      const backlogDia = filtrar(db.backlog || []);
+
+      const totIn = inDia.reduce((a, b) => a + b.valor, 0);
+      const totOut = outDia.reduce((a, b) => a + b.valor, 0);
+      const totDesp = despDia.reduce((a, b) => a + b.valor, 0);
+
+      actualizarTarjetaTarget('inbound', totIn, +document.getElementById('target-inbound').value || 1);
+      actualizarTarjetaTarget('outbound', totOut, +document.getElementById('target-outbound').value || 1);
+      actualizarTarjetaTarget('despacho', totDesp, +document.getElementById('target-despacho').value || 1);
+
+      const sumQhse = tipo => qhseDia
+        .filter(r => r.tipo === tipo)
+        .reduce((a, b) => a + b.cantidad, 0);
+
+      setAusentismo('aus-just', 'ico-aus-just', sumQhse('AUSENCIAS JUSTIFICADAS'));
+      setAusentismo('aus-injust', 'ico-aus-injust', sumQhse('AUSENCIAS INJUSTIFICADAS'));
+      setAusentismo('aus-tard', 'ico-aus-tard', sumQhse('TARDANZAS'));
+      setAusentismo('aus-vac', 'ico-aus-vac', sumQhse('VACACIONES'));
+
+      document.getElementById('qhse-inc').innerText = sumQhse('INCIDENTES');
+      document.getElementById('qhse-nm').innerText = sumQhse('NEAR MISS');
+      document.getElementById('qhse-acc').innerText = sumQhse('ACCIDENTES');
+
+      // Evolutivo Mensual
+      const mesRef = (fNorm && fNorm !== 'TODAS') ? obtenerMesAnio(fNorm) : '';
+      const sumMes = arr => arr
+        .filter(r => !mesRef || obtenerMesAnio(r.fecha) === mesRef)
+        .reduce((a, b) => a + b.valor, 0);
+
+      document.getElementById('mes-inbound').innerText = sumMes(db.inbound);
+      document.getElementById('mes-outbound').innerText = sumMes(db.outbound);
+      document.getElementById('mes-despacho').innerText = sumMes(db.despacho);
+
+      // Gauges KPI IN y KPI OUT
+      const inGross = calcularSla(db.kpiIn.gross, fNorm);
+      const inNet = calcularSla(db.kpiIn.net, fNorm);
+      const outGross = calcularSla(db.kpiOut.gross, fNorm);
+      const outNet = calcularSla(db.kpiOut.net, fNorm);
+
+      renderGauge('gaugeInGross', inGross, 'lbl-in-gross');
+      renderGauge('gaugeInNet', inNet, 'lbl-in-net');
+      renderGauge('gaugeOutGross', outGross, 'lbl-out-gross');
+      renderGauge('gaugeOutNet', outNet, 'lbl-out-net');
+
+      document.getElementById('det-bultos-dia').innerText = totDesp;
+      document.getElementById('det-reg-despacho').innerText = despDia.length;
+      document.getElementById('det-prom-bultos').innerText = despDia.length > 0 ? (totDesp / despDia.length).toFixed(1) : 0;
+
+      // Backlog Operacional
+      const sumBk = concepto => backlogDia
+        .filter(r => r.tipo === concepto)
+        .reduce((a, b) => a + b.cantidad, 0);
+
+      actualizarBarrasBacklog(
+        sumBk('INBOUND POR CONTAR'),
+        sumBk('OUTBOUND PICKING'),
+        sumBk('PENDIENTE POR CARGAR'),
+        sumBk('PENDIENTE POR ALMACENAR')
+      );
+
+      renderEvolutivoSemanal();
+    }
+
+    function actualizarTarjetaTarget(key, valor, target) {
+      document.getElementById(`val-${key}`).innerText = valor;
+      const pct = target > 0 ? (valor / target) * 100 : 0;
+      const bar = document.getElementById(`bar-${key}`);
+      const icon = document.getElementById(`icon-${key}`);
+
+      bar.style.width = `${Math.min(pct, 100)}%`;
+      document.getElementById(`pct-${key}`).innerText = `${pct.toFixed(2)}%`;
+
+      if (pct >= 90) {
+        bar.style.backgroundColor = '#b7e17c';
+        icon.className = 'w-6 h-6 flex items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold shrink-0 leading-none';
+        icon.innerText = '✓';
+      } else if (pct >= 50) {
+        bar.style.backgroundColor = '#fde047';
+        icon.className = 'w-6 h-6 flex items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold shrink-0 leading-none';
+        icon.innerText = '!';
+      } else {
+        bar.style.backgroundColor = '#fca5a5';
+        icon.className = 'w-6 h-6 flex items-center justify-center rounded-full border-2 border-red-600 text-red-600 text-xs font-bold shrink-0 leading-none';
+        icon.innerText = '✕';
+      }
+    }
+
+    function setAusentismo(valId, icoId, num) {
+      document.getElementById(valId).innerText = num;
+      const ico = document.getElementById(icoId);
+      if (num === 0 || valId === 'aus-vac') {
+        ico.className = 'w-4 h-4 inline-flex items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold leading-none';
+        ico.innerText = '✓';
+      } else {
+        ico.className = 'w-4 h-4 inline-flex items-center justify-center rounded-full bg-red-600 text-white text-[10px] font-bold leading-none';
+        ico.innerText = '!';
+      }
+    }
+
+    function calcularSla(lista, fNorm) {
+      if (!lista || lista.length === 0) return 0;
+
+      const base = (!fNorm || fNorm === 'TODAS')
+        ? lista
+        : lista.filter(r => normalizarFechaStr(r.fecha) === fNorm);
+
+      if (base.length === 0) return 0;
+
+      const totLineas = base.reduce((a, b) => a + b.lineas, 0);
+      const totOntime = base.reduce((a, b) => a + b.ontime, 0);
+      if (totLineas > 0) return +((totOntime / totLineas) * 100).toFixed(2);
+      return +(base.reduce((a, b) => a + b.sla, 0) / base.length).toFixed(2);
+    }
+
+    function renderGauge(canvasId, onTimePct, prefixLbl) {
+      const outTimePct = +(Math.max(0, 100 - onTimePct)).toFixed(2);
+      document.getElementById(`${prefixLbl}-on`).innerText = `${onTimePct}%`;
+      document.getElementById(`${prefixLbl}-out`).innerText = `${outTimePct}%`;
+
+      if (charts[canvasId]) charts[canvasId].destroy();
+      charts[canvasId] = new Chart(document.getElementById(canvasId), {
+        type: 'doughnut',
+        data: {
+          labels: ['ON TIME', 'OUT TIME'],
+          datasets: [{
+            data: [onTimePct, outTimePct],
+            backgroundColor: ['#00b050', '#f4b084'],
+            borderWidth: 1,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          rotation: -90,
+          circumference: 180,
+          cutout: '52%',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: true }
+          }
+        }
+      });
+    }
+
+    function actualizarBarrasBacklog(vIn, vOut, vCarga, vAlm) {
+      const maxVal = Math.max(vIn, vOut, vCarga, vAlm, 1);
+      const setItem = (barId, valId, val) => {
+        document.getElementById(valId).innerText = val;
+        document.getElementById(barId).style.width = `${(val / maxVal) * 75}%`;
+      };
+      setItem('bk-bar-in', 'bk-val-in', vIn);
+      setItem('bk-bar-out', 'bk-val-out', vOut);
+      setItem('bk-bar-carga', 'bk-val-carga', vCarga);
+      setItem('bk-bar-alm', 'bk-val-alm', vAlm);
+    }
+
+    function renderEvolutivoSemanal() {
+      const rawInput = document.getElementById('filtroFecha').value;
+      const fNorm = normalizarFechaStr(rawInput);
+      const fechaCorteTs = (fNorm && fNorm !== 'TODAS') ? parseFecha(fNorm) : null;
+
+      let fechas = [];
+
+      if (fechaCorteTs) {
+        const baseDate = new Date(fechaCorteTs);
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() - i);
+          fechas.push(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`);
+        }
+      } else {
+        const mapFechas = new Map();
+        const registrarFecha = f => {
+          if (!f) return;
+          const norm = normalizarFechaStr(f);
+          const ts = parseFecha(norm);
+          if (ts) mapFechas.set(norm, ts);
+        };
+        db.inbound.forEach(r => registrarFecha(r.fecha));
+        db.outbound.forEach(r => registrarFecha(r.fecha));
+        db.despacho.forEach(r => registrarFecha(r.fecha));
+
+        fechas = Array.from(mapFechas.entries())
+          .sort((a, b) => a[1] - b[1])
+          .slice(-7)
+          .map(entry => entry[0]);
+      }
+
+      const serieIn = fechas.map(f => db.inbound.filter(r => normalizarFechaStr(r.fecha) === f).reduce((a, b) => a + b.valor, 0));
+      const serieOut = fechas.map(f => db.outbound.filter(r => normalizarFechaStr(r.fecha) === f).reduce((a, b) => a + b.valor, 0));
+      const serieDesp = fechas.map(f => db.despacho.filter(r => normalizarFechaStr(r.fecha) === f).reduce((a, b) => a + b.valor, 0));
+
+      const labelsFormateadas = fechas.map(f => {
+        const p = f.split('/');
+        return p.length === 3 ? `${p[0].padStart(2, '0')}/${p[1].padStart(2, '0')}` : f;
+      });
+
+      if (charts.evol) charts.evol.destroy();
+      charts.evol = new Chart(document.getElementById('chartEvolutivo'), {
+        type: 'line',
+        data: {
+          labels: labelsFormateadas,
+          datasets: [
+            { label: 'LINES IN', data: serieIn, borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.1, pointRadius: 3, borderWidth: 2 },
+            { label: 'LINES OUT', data: serieOut, borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.1, pointRadius: 3, borderWidth: 2 },
+            { label: 'BULTOS DES', data: serieDesp, borderColor: '#9ca3af', backgroundColor: '#9ca3af', tension: 0.1, pointRadius: 3, borderWidth: 2 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 10, font: { size: 9, weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 0 } },
+            y: { beginAtZero: true, ticks: { font: { size: 9 } } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
